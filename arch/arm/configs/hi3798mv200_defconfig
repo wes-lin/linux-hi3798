@@ -1,0 +1,142 @@
+# hi3798mv200_defconfig
+# Minimal boot configuration for HiSilicon Hi3798MV200 (Cortex-A53, AArch32)
+# Target: Linux 6.12, boot to shell via PL011 UART console
+#
+# Derived from arch/arm/configs/hisi_defconfig + 4.4 vendor defconfig
+# Stage 1: boot to shell (no MSP drivers, no media stack)
+
+# ---------------------------------------------------------------
+# System type
+# ---------------------------------------------------------------
+CONFIG_ARCH_HISI=y
+CONFIG_ARCH_HI3798MV200=y
+CONFIG_SMP=y
+CONFIG_NR_CPUS=4
+CONFIG_ARM_PSCI=y
+
+# ---------------------------------------------------------------
+# CPU / cache / FPU
+# ---------------------------------------------------------------
+CONFIG_AEABI=y
+CONFIG_ARM_L1_CACHE_SHIFT_6=y
+CONFIG_VFP=y
+CONFIG_NEON=y
+CONFIG_KERNEL_MODE_NEON=y
+
+# ---------------------------------------------------------------
+# Memory layout (matches vendor 4.4 config)
+# ---------------------------------------------------------------
+CONFIG_HIGHMEM=y
+CONFIG_FORCE_MAX_ZONEORDER=11
+CONFIG_VMSPLIT_3G=y
+
+# ---------------------------------------------------------------
+# Timers / IRQ
+# ---------------------------------------------------------------
+CONFIG_ARM_ARCH_TIMER=y
+CONFIG_ARM_ARCH_TIMER_EVTSTREAM=y
+CONFIG_ARM_TIMER_SP804=y
+CONFIG_ARM_GIC=y
+CONFIG_HZ_1000=y
+CONFIG_NO_HZ_IDLE=y
+CONFIG_HIGH_RES_TIMERS=y
+
+# ---------------------------------------------------------------
+# Boot: DTB appended to zImage, keep bootloader cmdline
+# ---------------------------------------------------------------
+CONFIG_ARM_APPENDED_DTB=y
+CONFIG_ARM_ATAG_DTB_COMPAT=y
+CONFIG_ARM_ATAG_DTB_COMPAT_CMDLINE_FROM_BOOTLOADER=y
+CONFIG_CMDLINE="console=ttyAMA0,115200 earlycon"
+CONFIG_CMDLINE_FROM_BOOTLOADER=y
+
+# ---------------------------------------------------------------
+# Power management
+# ---------------------------------------------------------------
+CONFIG_PM=y
+
+# ---------------------------------------------------------------
+# Initramfs / devtmpfs
+# ---------------------------------------------------------------
+CONFIG_BLK_DEV_INITRD=y
+CONFIG_DEVTMPFS=y
+CONFIG_DEVTMPFS_MOUNT=y
+
+# ---------------------------------------------------------------
+# Serial console (PL011 @ 0xF8B00000)
+# ---------------------------------------------------------------
+CONFIG_SERIAL_AMBA_PL011=y
+CONFIG_SERIAL_AMBA_PL011_CONSOLE=y
+CONFIG_SERIAL_OF_PLATFORM=y
+CONFIG_SERIAL_EARLYCON=y
+
+# ---------------------------------------------------------------
+# Networking (basic)
+# ---------------------------------------------------------------
+CONFIG_NET=y
+CONFIG_PACKET=y
+CONFIG_UNIX=y
+CONFIG_INET=y
+CONFIG_IP_PNP=y
+CONFIG_IP_PNP_DHCP=y
+
+# ---------------------------------------------------------------
+# Storage (eMMC / SD via DesignWare MMC)
+# ---------------------------------------------------------------
+CONFIG_MMC=y
+CONFIG_MMC_DW=y
+CONFIG_MMC_DW_PLTFM=y
+
+# ---------------------------------------------------------------
+# Common peripherals
+# ---------------------------------------------------------------
+CONFIG_I2C=y
+CONFIG_I2C_DESIGNWARE_CORE=y
+CONFIG_I2C_DESIGNWARE_PLATFORM=y
+CONFIG_SPI=y
+CONFIG_SPI_PL022=y
+CONFIG_PINCTRL_SINGLE=y
+CONFIG_GPIOLIB=y
+CONFIG_GPIO_DWAPB=y
+CONFIG_MFD_SYSCON=y
+CONFIG_POWER_RESET=y
+CONFIG_POWER_RESET_SYSCON=y
+CONFIG_RTC_CLASS=y
+CONFIG_RTC_DRV_PL031=y
+CONFIG_DMADEVICES=y
+CONFIG_PL330_DMA=y
+CONFIG_DW_DMAC=y
+CONFIG_PWM=y
+CONFIG_USB=y
+CONFIG_USB_XHCI_HCD=y
+CONFIG_USB_EHCI_HCD=y
+CONFIG_USB_EHCI_HCD_PLATFORM=y
+CONFIG_USB_OHCI_HCD=y
+CONFIG_USB_OHCI_HCD_PLATFORM=y
+CONFIG_USB_STORAGE=y
+CONFIG_NOP_USB_XCEIV=y
+
+# ---------------------------------------------------------------
+# Filesystems
+# ---------------------------------------------------------------
+CONFIG_EXT4_FS=y
+CONFIG_TMPFS=y
+CONFIG_PROC_FS=y
+CONFIG_SYSFS=y
+
+# ---------------------------------------------------------------
+# Debug / diagnostics
+# ---------------------------------------------------------------
+CONFIG_PRINTK_TIME=y
+CONFIG_DEBUG_FS=y
+CONFIG_DEBUG_INFO_NONE=y
+
+# ---------------------------------------------------------------
+# Explicitly disabled (not needed for stage 1)
+# ---------------------------------------------------------------
+# CONFIG_ARCH_HI3xxx is not set
+# CONFIG_ARCH_HIP01 is not set
+# CONFIG_ARCH_HIP04 is not set
+# CONFIG_ARCH_HIX5HD2 is not set
+# CONFIG_ARCH_SD5203 is not set
+# CONFIG_SUSPEND is not set

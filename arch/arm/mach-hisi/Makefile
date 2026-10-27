@@ -8,3 +8,4 @@ CFLAGS_platmcpm.o	:= -march=armv7-a
 obj-y	+= hisilicon.o
 obj-$(CONFIG_MCPM)		+= platmcpm.o
 obj-$(CONFIG_SMP)		+= platsmp.o hotplug.o
+obj-$(CONFIG_ARCH_HI3798MV200)	+= hi3798mv200.o

@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * HiSilicon Hi3798MV200 board device tree
+ *
+ * Minimal stage-1 board description: boots to shell on PL011 UART0.
+ */
+
+/dts-v1/;
+
+#include "hi3798mv200.dtsi"
+
+/ {
+	model = "HiSilicon Hi3798MV200";
+	compatible = "hisilicon,hi3798mv200";
+
+	chosen {
+		stdout-path = "serial0:115200n8";
+		bootargs = "console=ttyAMA0,115200 earlycon";
+	};
+
+	/*
+	 * Placeholder: U-Boot fixes this up via fdt_fixup_memory_banks().
+	 * Adjust size here if booting with a static DT and no fixup.
+	 */
+	memory@0 {
+		device_type = "memory";
+		reg = <0x0 0x40000000>; /* 1 GiB */
+	};
+};
+
+&uart0 {
+	status = "okay";
+};
