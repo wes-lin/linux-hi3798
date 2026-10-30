@@ -815,7 +815,9 @@ static int hisi_femac_drv_probe(struct platform_device *pdev)
 		ret = PTR_ERR(priv->mac_rst);
 		goto out_disable_clk;
 	}
-	hisi_femac_core_reset(priv);
+	/* MV200 shares this reset with its already initialized MDIO provider. */
+	if (!of_device_is_compatible(node, "hisilicon,hi3798mv200-femac"))
+		hisi_femac_core_reset(priv);
 
 	priv->phy_rst = devm_reset_control_get(dev, "phy");
 	if (IS_ERR(priv->phy_rst)) {

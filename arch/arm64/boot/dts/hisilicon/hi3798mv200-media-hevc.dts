@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/* Isolated HEVC memory-capacity experiment; retain the 128 MiB baseline. */
+#include "hi3798mv200-media.dts"
+
+&mmz_pool {
+	size = <0 0x0c000000>;
+};

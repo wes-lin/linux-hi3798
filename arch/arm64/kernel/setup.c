@@ -35,6 +35,7 @@
 
 #include <asm/acpi.h>
 #include <asm/fixmap.h>
+#include <asm/hisi-bootparams.h>
 #include <asm/cpu.h>
 #include <asm/cputype.h>
 #include <asm/daifflags.h>
@@ -287,6 +288,7 @@ void __init __no_sanitize_address setup_arch(char **cmdline_p)
 	early_ioremap_init();
 
 	setup_machine_fdt(__fdt_pointer);
+	hisi_capture_boot_mac();
 
 	/*
 	 * Initialise the static keys early as they may be enabled by the

@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/* GPU experiment inherits the verified 192 MiB media pool. */
+#include "hi3798mv200-media-hevc.dts"
+
+&crg {
+	compatible = "hisilicon,hi3798mv200-crg", "syscon";
+};
+
+/ {
+	gpu_clock: gpu-clock-controller {
+		compatible = "hisilicon,hi3798mv200-gpu-clock";
+		#clock-cells = <0>;
+		hisilicon,crg = <&crg>;
+		hisilicon,pmc = <&gpu_pmc>;
+	};
+};
+
+&soc {
+	gpu_pmc: syscon@8a23000 {
+		compatible = "hisilicon,hi3798mv200-pmc", "syscon";
+		reg = <0x8a23000 0x1000>;
+	};
+
+	vddgpu: regulator@8a23020 {
+		compatible = "hisilicon,hi3798mv200-volt";
+		reg = <0x8a23020 4>;
+		hisilicon,pmc = <&gpu_pmc>;
+		regulator-name = "vdd-gpu";
+		regulator-min-microvolt = <700000>;
+		regulator-max-microvolt = <1250000>;
+		regulator-always-on;
+	};
+
+	gpu: gpu@9200000 {
+		compatible = "arm,mali-450", "arm,mali-utgard";
+		reg = <0x9200000 0x10000>;
+		interrupts = <GIC_SPI 94 IRQ_TYPE_LEVEL_HIGH>,
+			<GIC_SPI 94 IRQ_TYPE_LEVEL_HIGH>,
+			<GIC_SPI 94 IRQ_TYPE_LEVEL_HIGH>,
+			<GIC_SPI 94 IRQ_TYPE_LEVEL_HIGH>,
+			<GIC_SPI 94 IRQ_TYPE_LEVEL_HIGH>,
+			<GIC_SPI 94 IRQ_TYPE_LEVEL_HIGH>,
+			<GIC_SPI 94 IRQ_TYPE_LEVEL_HIGH>,
+			<GIC_SPI 94 IRQ_TYPE_LEVEL_HIGH>;
+		interrupt-names = "IRQGP", "IRQGPMMU", "IRQPP0", "IRQPPMMU0",
+			"IRQPP1", "IRQPPMMU1", "IRQPMU", "IRQPP";
+		pmu_domain_config = <1 2 2 0 0 0 0 0 0 1 2 0>;
+		pmu_switch_delay = <0x1ff>;
+		clocks = <&gpu_clock>;
+		clock-names = "clk_mali";
+		mali-supply = <&vddgpu>;
+		default-frequency = <400000000>;
+		max-frequency = <400000000>;
+		min-frequency = <400000000>;
+		max-utilization = <60>;
+		min-utilization = <30>;
+		/* Common SS-safe point from the vendor MV200 voltage tables. */
+		operating-points-tt = <400000000 910000>;
+		operating-points-ss = <400000000 910000>;
+		operating-points-ff = <400000000 910000>;
+	};
+};

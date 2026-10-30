@@ -1,0 +1,170 @@
+# hi3798mv200_defconfig
+# Minimal boot configuration for HiSilicon Hi3798MV200 (ARM64 / Cortex-A53)
+# Target: Linux 6.12, Debian on eMMC with an initramfs rescue shell.
+# The chip's vendor kernel and userland are 64-bit, so this must be ARM64.
+
+# ---------------------------------------------------------------
+# Platform
+# ---------------------------------------------------------------
+CONFIG_ARCH_HISI=y
+CONFIG_SMP=y
+CONFIG_NR_CPUS=4
+CONFIG_ARM_PSCI_FW=y
+
+# ---------------------------------------------------------------
+# Address space
+#   Cortex-A53 is ARMv8.0: no 52-bit VA (LVA) / PA (LPA) support.
+#   Pick 48/48 explicitly so the kernel does not rely on runtime
+#   fallback and keeps the page-table overhead low.
+# ---------------------------------------------------------------
+CONFIG_ARM64_VA_BITS_48=y
+CONFIG_ARM64_PA_BITS_48=y
+
+# ---------------------------------------------------------------
+# Kernel size / build
+# ---------------------------------------------------------------
+CONFIG_CC_OPTIMIZE_FOR_SIZE=y
+CONFIG_KERNEL_GZIP=y
+CONFIG_DEBUG_INFO_NONE=y
+# CONFIG_MODULES is not set
+
+# ---------------------------------------------------------------
+# Timers / IRQ
+# ---------------------------------------------------------------
+CONFIG_HZ_250=y
+CONFIG_NO_HZ_IDLE=y
+CONFIG_HIGH_RES_TIMERS=y
+
+# ---------------------------------------------------------------
+# Command line
+# ---------------------------------------------------------------
+CONFIG_CMDLINE="console=tty0 console=ttyAMA0,115200 earlycon=pl011,0xf8b00000 mem=1G blkdevparts=mmcblk0:1M(fastboot),1M(bootargs),4M(baseparam),4M(pqparam),4M(logo),32M(kernel),-(rootfs) root=/dev/mmcblk0p7 rootfstype=ext4 rootwait ro systemd.unified_cgroup_hierarchy=0"
+CONFIG_CMDLINE_FROM_BOOTLOADER=y
+
+# ---------------------------------------------------------------
+# Serial console (PL011 @ 0xf8b00000, IRQ 49)
+# ---------------------------------------------------------------
+CONFIG_SERIAL_AMBA_PL011=y
+CONFIG_SERIAL_AMBA_PL011_CONSOLE=y
+CONFIG_SERIAL_EARLYCON=y
+CONFIG_TTY=y
+# CONFIG_VT is not set
+
+# ---------------------------------------------------------------
+# Initramfs / devtmpfs
+# ---------------------------------------------------------------
+CONFIG_BLK_DEV_INITRD=y
+CONFIG_RD_GZIP=y
+CONFIG_DEVTMPFS=y
+CONFIG_DEVTMPFS_MOUNT=y
+CONFIG_TMPFS=y
+CONFIG_PROC_FS=y
+CONFIG_SYSFS=y
+# Debian boot initramfs, built by scripts/kernel612-initramfs.sh.
+# Path is relative to the kernel build directory (O=.../.build).
+CONFIG_INITRAMFS_SOURCE="../../../../out/hi3798mv200_6.12/initramfs.cpio.gz"
+
+# ---------------------------------------------------------------
+# Filesystems
+# ---------------------------------------------------------------
+CONFIG_EXT4_FS=y
+CONFIG_EXT2_FS=y
+CONFIG_FAT_FS=y
+CONFIG_VFAT_FS=y
+CONFIG_MSDOS_FS=y
+
+# ---------------------------------------------------------------
+# Storage (eMMC / SD)
+# ---------------------------------------------------------------
+CONFIG_MMC=y
+CONFIG_MMC_DW=y
+CONFIG_MMC_DW_PLTFM=y
+
+# ---------------------------------------------------------------
+# Reset / power
+# ---------------------------------------------------------------
+CONFIG_POWER_RESET=y
+CONFIG_POWER_RESET_SYSCON=y
+
+# ---------------------------------------------------------------
+# Debug
+# ---------------------------------------------------------------
+CONFIG_PRINTK_TIME=y
+CONFIG_MAGIC_SYSRQ=y
+CONFIG_DEBUG_FS=y
+
+# Cortex-A53 does not implement PAC or BTI.
+# CONFIG_ARM64_PTR_AUTH is not set
+# CONFIG_ARM64_BTI is not set
+CONFIG_COMMON_CLK_HI3798MV200=y
+CONFIG_MMC_DW_HI3798MV200=y
+CONFIG_MMC_BLOCK=y
+CONFIG_PARTITION_ADVANCED=y
+CONFIG_CMDLINE_PARTITION=y
+CONFIG_MMC_BLOCK_MINORS=16
+
+# Debian systemd: cgroup v1 controllers, IPC, sockets and filesystem APIs.
+CONFIG_SYSVIPC=y
+CONFIG_POSIX_MQUEUE=y
+CONFIG_CGROUPS=y
+CONFIG_MEMCG=y
+CONFIG_MEMCG_V1=y
+CONFIG_BLK_CGROUP=y
+CONFIG_CGROUP_SCHED=y
+CONFIG_FAIR_GROUP_SCHED=y
+CONFIG_CFS_BANDWIDTH=y
+CONFIG_CGROUP_PIDS=y
+CONFIG_CGROUP_FREEZER=y
+CONFIG_CPUSETS=y
+CONFIG_CPUSETS_V1=y
+CONFIG_CGROUP_DEVICE=y
+CONFIG_CGROUP_CPUACCT=y
+CONFIG_NAMESPACES=y
+CONFIG_UTS_NS=y
+CONFIG_IPC_NS=y
+CONFIG_PID_NS=y
+CONFIG_NET_NS=y
+CONFIG_NET=y
+CONFIG_UNIX=y
+CONFIG_INET=y
+CONFIG_IPV6=y
+CONFIG_PACKET=y
+CONFIG_INOTIFY_USER=y
+CONFIG_FANOTIFY=y
+CONFIG_AUTOFS_FS=y
+CONFIG_TMPFS_POSIX_ACL=y
+CONFIG_TMPFS_XATTR=y
+CONFIG_EXT4_FS_POSIX_ACL=y
+CONFIG_EXT4_FS_SECURITY=y
+CONFIG_SECURITY=y
+CONFIG_SECURITYFS=y
+CONFIG_KEYS=y
+CONFIG_SECCOMP=y
+CONFIG_SECCOMP_FILTER=y
+CONFIG_BINFMT_MISC=y
+CONFIG_UNIX98_PTYS=y
+CONFIG_FHANDLE=y
+CONFIG_EPOLL=y
+CONFIG_SIGNALFD=y
+CONFIG_TIMERFD=y
+
+# Board GMAC and common external PHYs.
+CONFIG_NETDEVICES=y
+CONFIG_ETHERNET=y
+CONFIG_NET_VENDOR_HISILICON=y
+CONFIG_HIX5HD2_GMAC=y
+CONFIG_PHYLIB=y
+CONFIG_REALTEK_PHY=y
+CONFIG_MICREL_PHY=y
+CONFIG_REGULATOR=y
+CONFIG_AT803X_PHY=y
+
+# Actual board uses integrated Fast Ethernet, not the disabled GMAC.
+CONFIG_HISI_FEMAC=y
+CONFIG_MDIO_HISI_FEMAC=y
+CONFIG_HISILICON_FEPHY=y
+
+# Preserve device-specific fastboot ethaddr instead of a fixed DT address.
+CONFIG_HISTB_BOOT_MAC=y
+
+CONFIG_SENSORS_HI3798MV200=y

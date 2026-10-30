@@ -2615,4 +2615,11 @@ config SENSORS_HP_WMI
 
 endif # ACPI
 
+config SENSORS_HI3798MV200
+	tristate "Hi3798MV200 SoC temperature sensor"
+	depends on ARCH_HISI && OF
+	help
+	  Monitor the integrated temperature sensor with the vendor MV200
+	  conversion formula and per-device OTP temperature correction.
+
 endif # HWMON

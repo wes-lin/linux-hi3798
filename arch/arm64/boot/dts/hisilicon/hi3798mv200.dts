@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * HiSilicon Hi3798MV200 board device tree
+ *
+ * Minimal stage-1 description: boot to a shell on PL011 UART0.
+ * The bootloader may amend the memory node with the real DRAM size.
+ */
+
+/dts-v1/;
+
+#include "hi3798mv200.dtsi"
+
+/ {
+	model = "HiSilicon Hi3798MV200";
+	compatible = "hisilicon,hi3798mv200";
+
+	aliases {
+		mmc0 = &emmc;
+		mmc1 = &sd;
+		ethernet0 = &femac;
+	};
+
+	chosen {
+		stdout-path = "serial0:115200n8";
+		bootargs = "console=tty0 console=ttyAMA0,115200 earlycon=pl011,0xf8b00000 mem=1G blkdevparts=mmcblk0:1M(fastboot),1M(bootargs),4M(baseparam),4M(pqparam),4M(logo),32M(kernel),-(rootfs) root=/dev/mmcblk0p7 rootfstype=ext4 rootwait ro systemd.unified_cgroup_hierarchy=0";
+	};
+
+	memory@0 {
+		device_type = "memory";
+		reg = <0x0 0x0 0x0 0x40000000>;	/* 1 GiB */
+	};
+};
+
+&uart0 {
+	status = "okay";
+};
+
+/* Start with SDR high speed; HS200/HS400 need separate board validation. */
+&emmc {
+	bus-width = <8>;
+	non-removable;
+	no-sd;
+	no-sdio;
+	cap-mmc-highspeed;
+	max-frequency = <50000000>;
+	/* Vendor MV200 legacy/HS setting: sample 315 degrees, drive 180. */
+	clk-phase-legacy = <315 180>;
+	clk-phase-mmc-hs = <315 180>;
+	status = "okay";
+};
+
+
+/* SC_GEN10=00ff3f02: MAC0 PHY2/RMII, MAC1 disabled. */
+&femac {
+	phy-mode = "rmii";
+	phy-handle = <&internal_phy>;
+	status = "okay";
+};
+
+&femac_mdio {
+	status = "okay";
+
+	internal_phy: ethernet-phy@2 {
+		reg = <2>;
+		/* This unit: vendor chiptrim0=0x00046b12, LD=d/LDO=3/R=12. */
+		hisilicon,phy-trim = <0x0012030d>;
+	};
+};
+
+/* TF bring-up at 3.3 V; UHS voltage switching needs separate validation. */
+&sd {
+	bus-width = <4>;
+	no-mmc;
+	no-sdio;
+	no-1-8-v;
+	disable-wp;
+	max-frequency = <25000000>;
+	clk-phase-legacy = <0 180>;
+	clk-phase-sd-hs = <0 180>;
+	status = "okay";
+};

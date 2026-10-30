@@ -74,3 +74,10 @@ config STUB_CLK_HI3660
 	default COMMON_CLK_HI3660
 	help
 	  Build the Hisilicon Hi3660 stub clock driver.
+
+config COMMON_CLK_HI3798MV200
+	bool "Hi3798MV200 eMMC clock and reset support"
+	depends on ARCH_HISI || COMPILE_TEST
+	select RESET_HISI
+	help
+	  Support the Hi3798MV200 eMMC CRG gates, source and phase clocks.

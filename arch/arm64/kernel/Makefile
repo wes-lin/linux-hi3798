@@ -85,3 +85,7 @@ endif
 
 # for cleaning
 subdir- += vdso vdso32
+
+obj-$(CONFIG_HISTB_BOOT_MAC) += hisi-bootparams.o
+
+obj-$(CONFIG_HISTB_MCOUNT_COMPAT) += hisi-mcount.o

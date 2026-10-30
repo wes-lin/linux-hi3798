@@ -4,10 +4,13 @@ Required properties:
 - compatible: should contain one of the following SoC strings:
 	* "hisilicon,hix5hd2-gmac"
 	* "hisilicon,hi3798cv200-gmac"
+	* "hisilicon,hi3798mv200-gmac"
 	* "hisilicon,hi3516a-gmac"
-	and one of the following version string:
+	and (except hi3798mv200) one of the following version string:
 	* "hisilicon,hisi-gmac-v1"
 	* "hisilicon,hisi-gmac-v2"
+  Hi3798MV200 uses 16-byte descriptors and must not use a generic
+  version fallback, which describes 32-byte descriptors.
   The version v1 includes SoCs hix5hd2.
   The version v2 includes SoCs hi3798cv200, hi3516a.
 - reg: specifies base physical address(s) and size of the device registers.

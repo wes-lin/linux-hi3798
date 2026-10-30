@@ -35,6 +35,15 @@ properties:
       - const: ciu-sample
       - const: ciu-drive
 
+  hisilicon,sd-ldo:
+    $ref: /schemas/types.yaml#/definitions/phandle-array
+    description: |
+      MV200 SDIO0 integrated LDO control. The driver enables 3.3 V bypass;
+      boards using this initial implementation must set no-1-8-v.
+    items:
+      - description: System controller syscon phandle
+      - description: LDO register offset in the system controller
+
   hisilicon,sap-dll-reg:
     $ref: /schemas/types.yaml#/definitions/phandle-array
     description: |
@@ -65,6 +74,7 @@ allOf:
     else:
       properties:
         hisilicon,sap-dll-reg: false
+        hisilicon,sd-ldo: false
 
 unevaluatedProperties: false
 

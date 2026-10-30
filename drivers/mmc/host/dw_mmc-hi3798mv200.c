@@ -208,6 +208,24 @@ static int dw_mci_hi3798mv200_init(struct dw_mci *host)
 	if (ret)
 		return dev_err_probe(host->dev, ret, "failed to get sample DLL register offset\n");
 
+	/* SDIO0's integrated LDO: vendor 3.3 V bypass + enable bits.
+	 * This initial SD path advertises no 1.8 V modes in the board DT.
+	 */
+	if (of_find_property(np, "hisilicon,sd-ldo", NULL)) {
+		struct regmap *sysctrl;
+		u32 offset;
+
+		sysctrl = syscon_regmap_lookup_by_phandle(np, "hisilicon,sd-ldo");
+		if (IS_ERR(sysctrl))
+			return dev_err_probe(host->dev, PTR_ERR(sysctrl), "failed to get SD LDO syscon\n");
+		ret = of_property_read_u32_index(np, "hisilicon,sd-ldo", 1, &offset);
+		if (ret)
+			return ret;
+		ret = regmap_update_bits(sysctrl, offset, GENMASK(6, 4), BIT(6) | BIT(5));
+		if (ret)
+			return ret;
+	}
+
 	host->priv = priv;
 	return 0;
 }

@@ -239,3 +239,5 @@ obj-$(CONFIG_SENSORS_PECI)	+= peci/
 obj-$(CONFIG_PMBUS)		+= pmbus/
 
 ccflags-$(CONFIG_HWMON_DEBUG_CHIP) := -DDEBUG
+
+obj-$(CONFIG_SENSORS_HI3798MV200) += hi3798mv200-temp.o

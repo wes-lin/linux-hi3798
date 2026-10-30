@@ -45,6 +45,15 @@ menuconfig FB
 	  (e.g. an accelerated X server) and that are not frame buffer
 	  device-aware may cause unexpected results. If unsure, say N.
 
+config FB_HISTB_EXTERNAL
+	bool "Helpers for external HiSTB framebuffer drivers"
+	depends on FB && ARCH_HISI
+	select FB_IOMEM_HELPERS
+	help
+	  Build the generic I/O-memory drawing helpers used by the external
+	  HiSTB SDK framebuffer driver and framebuffer console.
+
+
 config FB_HECUBA
 	tristate
 	depends on FB

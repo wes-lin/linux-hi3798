@@ -169,7 +169,6 @@
 #define TX_RQ_IN_TIMEOUT		0x50000
 
 #define MAC_MAX_FRAME_SIZE		1600
-#define DESC_SIZE			32
 #define RX_DESC_NUM			1024
 #define TX_DESC_NUM			1024
 
@@ -187,10 +186,12 @@
 
 /* DMA descriptor ring helpers */
 #define dma_ring_incr(n, s)		(((n) + 1) & ((s) - 1))
-#define dma_cnt(n)			((n) >> 5)
-#define dma_byte(n)			((n) << 5)
+#define dma_cnt(priv, n)		((n) >> (priv)->desc_shift)
+#define dma_byte(priv, n)		((n) << (priv)->desc_shift)
 
 #define HW_CAP_TSO			BIT(0)
+#define HW_CAP_DESC16			BIT(1)
+#define CRF_MIN_PACKET			0x0210
 #define GEMAC_V1			0
 #define GEMAC_V2			(GEMAC_V1 | HW_CAP_TSO)
 #define HAS_CAP_TSO(hw_cap)		((hw_cap) & HW_CAP_TSO)
@@ -207,10 +208,11 @@ enum phy_reset_delays {
 struct hix5hd2_desc {
 	__le32 buff_addr;
 	__le32 cmd;
-} __aligned(32);
+	__le32 reserved[2];
+} __aligned(16);
 
 struct hix5hd2_desc_sw {
-	struct hix5hd2_desc *desc;
+	void		*desc;
 	dma_addr_t	phys_addr;
 	unsigned int	count;
 	unsigned int	size;
@@ -259,6 +261,7 @@ struct hix5hd2_priv {
 	phy_interface_t	phy_mode;
 
 	unsigned long hw_cap;
+	unsigned int desc_shift;
 	unsigned int speed;
 	unsigned int duplex;
 
@@ -331,19 +334,19 @@ static void hix5hd2_config_port(struct net_device *dev, u32 speed, u32 duplex)
 static void hix5hd2_set_desc_depth(struct hix5hd2_priv *priv, int rx, int tx)
 {
 	writel_relaxed(BITS_RX_FQ_DEPTH_EN, priv->base + RX_FQ_REG_EN);
-	writel_relaxed(rx << 3, priv->base + RX_FQ_DEPTH);
+	writel_relaxed(rx << (priv->desc_shift - 2), priv->base + RX_FQ_DEPTH);
 	writel_relaxed(0, priv->base + RX_FQ_REG_EN);
 
 	writel_relaxed(BITS_RX_BQ_DEPTH_EN, priv->base + RX_BQ_REG_EN);
-	writel_relaxed(rx << 3, priv->base + RX_BQ_DEPTH);
+	writel_relaxed(rx << (priv->desc_shift - 2), priv->base + RX_BQ_DEPTH);
 	writel_relaxed(0, priv->base + RX_BQ_REG_EN);
 
 	writel_relaxed(BITS_TX_BQ_DEPTH_EN, priv->base + TX_BQ_REG_EN);
-	writel_relaxed(tx << 3, priv->base + TX_BQ_DEPTH);
+	writel_relaxed(tx << (priv->desc_shift - 2), priv->base + TX_BQ_DEPTH);
 	writel_relaxed(0, priv->base + TX_BQ_REG_EN);
 
 	writel_relaxed(BITS_TX_RQ_DEPTH_EN, priv->base + TX_RQ_REG_EN);
-	writel_relaxed(tx << 3, priv->base + TX_RQ_DEPTH);
+	writel_relaxed(tx << (priv->desc_shift - 2), priv->base + TX_RQ_DEPTH);
 	writel_relaxed(0, priv->base + TX_RQ_REG_EN);
 }
 
@@ -471,9 +474,9 @@ static void hix5hd2_rx_refill(struct hix5hd2_priv *priv)
 	dma_addr_t addr;
 
 	/* software write pointer */
-	start = dma_cnt(readl_relaxed(priv->base + RX_FQ_WR_ADDR));
+	start = dma_cnt(priv, readl_relaxed(priv->base + RX_FQ_WR_ADDR));
 	/* logic read pointer */
-	end = dma_cnt(readl_relaxed(priv->base + RX_FQ_RD_ADDR));
+	end = dma_cnt(priv, readl_relaxed(priv->base + RX_FQ_RD_ADDR));
 	num = CIRC_SPACE(start, end, RX_DESC_NUM);
 
 	for (i = 0, pos = start; i < num; i++) {
@@ -491,7 +494,7 @@ static void hix5hd2_rx_refill(struct hix5hd2_priv *priv)
 			break;
 		}
 
-		desc = priv->rx_fq.desc + pos;
+		desc = priv->rx_fq.desc + dma_byte(priv, pos);
 		desc->buff_addr = cpu_to_le32(addr);
 		priv->rx_skb[pos] = skb;
 		desc->cmd = cpu_to_le32(DESC_VLD_FREE |
@@ -503,7 +506,7 @@ static void hix5hd2_rx_refill(struct hix5hd2_priv *priv)
 	wmb();
 
 	if (pos != start)
-		writel_relaxed(dma_byte(pos), priv->base + RX_FQ_WR_ADDR);
+		writel_relaxed(dma_byte(priv, pos), priv->base + RX_FQ_WR_ADDR);
 }
 
 static int hix5hd2_rx(struct net_device *dev, int limit)
@@ -515,9 +518,9 @@ static int hix5hd2_rx(struct net_device *dev, int limit)
 	u32 start, end, num, pos, i, len;
 
 	/* software read pointer */
-	start = dma_cnt(readl_relaxed(priv->base + RX_BQ_RD_ADDR));
+	start = dma_cnt(priv, readl_relaxed(priv->base + RX_BQ_RD_ADDR));
 	/* logic write pointer */
-	end = dma_cnt(readl_relaxed(priv->base + RX_BQ_WR_ADDR));
+	end = dma_cnt(priv, readl_relaxed(priv->base + RX_BQ_WR_ADDR));
 	num = CIRC_CNT(end, start, RX_DESC_NUM);
 	if (num > limit)
 		num = limit;
@@ -532,15 +535,14 @@ static int hix5hd2_rx(struct net_device *dev, int limit)
 		}
 		priv->rx_skb[pos] = NULL;
 
-		desc = priv->rx_bq.desc + pos;
+		desc = priv->rx_bq.desc + dma_byte(priv, pos);
 		len = (le32_to_cpu(desc->cmd) >> DESC_DATA_LEN_OFF) &
 		       DESC_DATA_MASK;
 		addr = le32_to_cpu(desc->buff_addr);
 		dma_unmap_single(priv->dev, addr, MAC_MAX_FRAME_SIZE,
 				 DMA_FROM_DEVICE);
 
-		skb_put(skb, len);
-		if (skb->len > MAC_MAX_FRAME_SIZE) {
+		if (len < ETH_HLEN || len > MAC_MAX_FRAME_SIZE) {
 			netdev_err(dev, "rcv len err, len = %d\n", skb->len);
 			dev->stats.rx_errors++;
 			dev->stats.rx_length_errors++;
@@ -548,6 +550,7 @@ static int hix5hd2_rx(struct net_device *dev, int limit)
 			goto next;
 		}
 
+		skb_put(skb, len);
 		skb->protocol = eth_type_trans(skb, dev);
 		napi_gro_receive(&priv->napi, skb);
 		dev->stats.rx_packets++;
@@ -557,7 +560,7 @@ next:
 	}
 
 	if (pos != start)
-		writel_relaxed(dma_byte(pos), priv->base + RX_BQ_RD_ADDR);
+		writel_relaxed(dma_byte(priv, pos), priv->base + RX_BQ_RD_ADDR);
 
 	hix5hd2_rx_refill(priv);
 
@@ -597,9 +600,9 @@ static void hix5hd2_xmit_reclaim(struct net_device *dev)
 	netif_tx_lock(dev);
 
 	/* software read */
-	start = dma_cnt(readl_relaxed(priv->base + TX_RQ_RD_ADDR));
+	start = dma_cnt(priv, readl_relaxed(priv->base + TX_RQ_RD_ADDR));
 	/* logic write */
-	end = dma_cnt(readl_relaxed(priv->base + TX_RQ_WR_ADDR));
+	end = dma_cnt(priv, readl_relaxed(priv->base + TX_RQ_WR_ADDR));
 	num = CIRC_CNT(end, start, TX_DESC_NUM);
 
 	for (i = 0, pos = start; i < num; i++) {
@@ -611,7 +614,7 @@ static void hix5hd2_xmit_reclaim(struct net_device *dev)
 
 		pkts_compl++;
 		bytes_compl += skb->len;
-		desc = priv->tx_rq.desc + pos;
+		desc = priv->tx_rq.desc + dma_byte(priv, pos);
 
 		if (skb_shinfo(skb)->nr_frags) {
 			hix5hd2_clean_sg_desc(priv, skb, pos);
@@ -627,7 +630,7 @@ static void hix5hd2_xmit_reclaim(struct net_device *dev)
 	}
 
 	if (pos != start)
-		writel_relaxed(dma_byte(pos), priv->base + TX_RQ_RD_ADDR);
+		writel_relaxed(dma_byte(priv, pos), priv->base + TX_RQ_RD_ADDR);
 
 	netif_tx_unlock(dev);
 
@@ -743,7 +746,7 @@ static netdev_tx_t hix5hd2_net_xmit(struct sk_buff *skb, struct net_device *dev)
 	int ret;
 
 	/* software write pointer */
-	pos = dma_cnt(readl_relaxed(priv->base + TX_BQ_WR_ADDR));
+	pos = dma_cnt(priv, readl_relaxed(priv->base + TX_BQ_WR_ADDR));
 	if (unlikely(priv->tx_skb[pos])) {
 		dev->stats.tx_dropped++;
 		dev->stats.tx_fifo_errors++;
@@ -751,7 +754,7 @@ static netdev_tx_t hix5hd2_net_xmit(struct sk_buff *skb, struct net_device *dev)
 		return NETDEV_TX_BUSY;
 	}
 
-	desc = priv->tx_bq.desc + pos;
+	desc = priv->tx_bq.desc + dma_byte(priv, pos);
 
 	cmd = hix5hd2_get_desc_cmd(skb, priv->hw_cap);
 	desc->cmd = cpu_to_le32(cmd);
@@ -781,7 +784,7 @@ static netdev_tx_t hix5hd2_net_xmit(struct sk_buff *skb, struct net_device *dev)
 	wmb();
 
 	pos = dma_ring_incr(pos, TX_DESC_NUM);
-	writel_relaxed(dma_byte(pos), priv->base + TX_BQ_WR_ADDR);
+	writel_relaxed(dma_byte(priv, pos), priv->base + TX_BQ_WR_ADDR);
 
 	netif_trans_update(dev);
 	dev->stats.tx_packets++;
@@ -802,7 +805,7 @@ static void hix5hd2_free_dma_desc_rings(struct hix5hd2_priv *priv)
 		if (skb == NULL)
 			continue;
 
-		desc = priv->rx_fq.desc + i;
+		desc = priv->rx_fq.desc + dma_byte(priv, i);
 		addr = le32_to_cpu(desc->buff_addr);
 		dma_unmap_single(priv->dev, addr,
 				 MAC_MAX_FRAME_SIZE, DMA_FROM_DEVICE);
@@ -815,7 +818,7 @@ static void hix5hd2_free_dma_desc_rings(struct hix5hd2_priv *priv)
 		if (skb == NULL)
 			continue;
 
-		desc = priv->tx_rq.desc + i;
+		desc = priv->tx_rq.desc + dma_byte(priv, i);
 		addr = le32_to_cpu(desc->buff_addr);
 		dma_unmap_single(priv->dev, addr, skb->len, DMA_TO_DEVICE);
 		dev_kfree_skb_any(skb);
@@ -1002,7 +1005,7 @@ static int hix5hd2_init_hw_desc_queue(struct hix5hd2_priv *priv)
 	priv->tx_rq.count = TX_DESC_NUM;
 
 	for (i = 0; i < QUEUE_NUMS; i++) {
-		size = priv->pool[i].count * sizeof(struct hix5hd2_desc);
+		size = dma_byte(priv, priv->pool[i].count);
 		virt_addr = dma_alloc_coherent(dev, size, &phys_addr,
 					       GFP_KERNEL);
 		if (virt_addr == NULL)
@@ -1098,6 +1101,7 @@ static int hix5hd2_dev_probe(struct platform_device *pdev)
 	struct net_device *ndev;
 	struct hix5hd2_priv *priv;
 	struct mii_bus *bus;
+	u8 firmware_mac[ETH_ALEN] = {};
 	int ret;
 
 	ndev = alloc_etherdev(sizeof(struct hix5hd2_priv));
@@ -1111,6 +1115,11 @@ static int hix5hd2_dev_probe(struct platform_device *pdev)
 	priv->netdev = ndev;
 
 	priv->hw_cap = (unsigned long)device_get_match_data(dev);
+	priv->desc_shift = (priv->hw_cap & HW_CAP_DESC16) ? 4 : 5;
+
+	ret = dma_set_mask_and_coherent(dev, DMA_BIT_MASK(32));
+	if (ret)
+		goto out_free_netdev;
 
 	priv->base = devm_platform_ioremap_resource(pdev, 0);
 	if (IS_ERR(priv->base)) {
@@ -1126,8 +1135,8 @@ static int hix5hd2_dev_probe(struct platform_device *pdev)
 
 	priv->mac_core_clk = devm_clk_get(&pdev->dev, "mac_core");
 	if (IS_ERR(priv->mac_core_clk)) {
-		netdev_err(ndev, "failed to get mac core clk\n");
-		ret = -ENODEV;
+		ret = dev_err_probe(dev, PTR_ERR(priv->mac_core_clk),
+				    "failed to get mac core clock\n");
 		goto out_free_netdev;
 	}
 
@@ -1137,9 +1146,12 @@ static int hix5hd2_dev_probe(struct platform_device *pdev)
 		goto out_free_netdev;
 	}
 
-	priv->mac_ifc_clk = devm_clk_get(&pdev->dev, "mac_ifc");
-	if (IS_ERR(priv->mac_ifc_clk))
-		priv->mac_ifc_clk = NULL;
+	priv->mac_ifc_clk = devm_clk_get_optional(dev, "mac_ifc");
+	if (IS_ERR(priv->mac_ifc_clk)) {
+		ret = dev_err_probe(dev, PTR_ERR(priv->mac_ifc_clk),
+				    "failed to get mac interface clock\n");
+		goto out_disable_mac_core_clk;
+	}
 
 	ret = clk_prepare_enable(priv->mac_ifc_clk);
 	if (ret < 0) {
@@ -1147,19 +1159,46 @@ static int hix5hd2_dev_probe(struct platform_device *pdev)
 		goto out_disable_mac_core_clk;
 	}
 
-	priv->mac_core_rst = devm_reset_control_get(dev, "mac_core");
-	if (IS_ERR(priv->mac_core_rst))
-		priv->mac_core_rst = NULL;
+	if (priv->hw_cap & HW_CAP_DESC16) {
+		u32 high = readl(priv->base + STATION_ADDR_HIGH);
+		u32 low = readl(priv->base + STATION_ADDR_LOW);
+
+		firmware_mac[0] = high >> 8;
+		firmware_mac[1] = high;
+		firmware_mac[2] = low >> 24;
+		firmware_mac[3] = low >> 16;
+		firmware_mac[4] = low >> 8;
+		firmware_mac[5] = low;
+	}
+
+	priv->mac_core_rst = devm_reset_control_get_optional_exclusive(dev, "mac_core");
+	if (IS_ERR(priv->mac_core_rst)) {
+		ret = dev_err_probe(dev, PTR_ERR(priv->mac_core_rst),
+				    "failed to get mac_core reset\n");
+		goto out_disable_clk;
+	}
 	hix5hd2_mac_core_reset(priv);
+	if (priv->hw_cap & HW_CAP_DESC16) {
+		u32 version = (readl(priv->base + CRF_MIN_PACKET) >> 28) & 3;
 
-	priv->mac_ifc_rst = devm_reset_control_get(dev, "mac_ifc");
-	if (IS_ERR(priv->mac_ifc_rst))
-		priv->mac_ifc_rst = NULL;
+		if (version == 3)
+			priv->hw_cap |= HW_CAP_TSO;
+	}
 
-	priv->phy_rst = devm_reset_control_get(dev, "phy");
+	priv->mac_ifc_rst = devm_reset_control_get_optional_exclusive(dev, "mac_ifc");
+	if (IS_ERR(priv->mac_ifc_rst)) {
+		ret = dev_err_probe(dev, PTR_ERR(priv->mac_ifc_rst),
+				    "failed to get mac_ifc reset\n");
+		goto out_disable_clk;
+	}
+
+	priv->phy_rst = devm_reset_control_get_optional_exclusive(dev, "phy");
 	if (IS_ERR(priv->phy_rst)) {
-		priv->phy_rst = NULL;
-	} else {
+		ret = dev_err_probe(dev, PTR_ERR(priv->phy_rst),
+				    "failed to get PHY reset\n");
+		goto out_disable_clk;
+	}
+	if (priv->phy_rst) {
 		ret = of_property_read_u32_array(node,
 						 PHY_RESET_DELAYS_PROPERTY,
 						 priv->phy_reset_delays,
@@ -1214,7 +1253,9 @@ static int hix5hd2_dev_probe(struct platform_device *pdev)
 	}
 
 	ret = of_get_ethdev_address(node, ndev);
-	if (ret) {
+	if (ret && is_valid_ether_addr(firmware_mac)) {
+		eth_hw_addr_set(ndev, firmware_mac);
+	} else if (ret) {
 		eth_hw_addr_random(ndev);
 		netdev_warn(ndev, "using random MAC address %pM\n",
 			    ndev->dev_addr);
@@ -1296,6 +1337,7 @@ static void hix5hd2_dev_remove(struct platform_device *pdev)
 }
 
 static const struct of_device_id hix5hd2_of_match[] = {
+	{ .compatible = "hisilicon,hi3798mv200-gmac", .data = (void *)HW_CAP_DESC16 },
 	{ .compatible = "hisilicon,hisi-gmac-v1", .data = (void *)GEMAC_V1 },
 	{ .compatible = "hisilicon,hisi-gmac-v2", .data = (void *)GEMAC_V2 },
 	{ .compatible = "hisilicon,hix5hd2-gmac", .data = (void *)GEMAC_V1 },

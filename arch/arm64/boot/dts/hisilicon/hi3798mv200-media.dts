@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/* Experimental physical-MMZ board; keep the normal boot DT unchanged. */
+#include "hi3798mv200.dts"
+
+/ {
+	model = "HiSilicon Hi3798MV200 physical MMZ bring-up";
+
+	reserved-memory {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		mmz_pool: mmz-pool {
+			compatible = "shared-dma-pool";
+			reusable;
+			size = <0 0x08000000>;
+			alignment = <0 0x00200000>;
+			/* Allocate dynamically below the firmware's top-of-DDR buffers. */
+			alloc-ranges = <0 0x08000000 0 0x30000000>;
+		};
+	};
+
+	media-interrupts {
+		compatible = "virt-device";
+		interrupts = <GIC_SPI 88 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 90 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 91 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 91 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 147 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 93 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 95 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 104 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 84 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 149 IRQ_TYPE_LEVEL_HIGH>;
+		interrupt-names = "hdmi", "vdp", "tde", "gfx2d", "hdmi_cec",
+				  "vpss0", "vdec_vdh", "vdec_scd", "aiao", "mmu_vdh";
+	};
+
+	mmz {
+		compatible = "hisilicon,hi3798mv200-mmz";
+		memory-region = <&mmz_pool>;
+		hisilicon,pool-name = "ddr";
+	};
+};

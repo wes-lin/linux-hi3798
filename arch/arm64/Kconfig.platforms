@@ -396,4 +396,21 @@ config ARCH_ZYNQMP
 	help
 	  This enables support for Xilinx ZynqMP Family
 
+config HISTB_BOOT_MAC
+	bool "HiSTB fastboot legacy MAC parameters"
+	depends on ARCH_HISI && OF && NET
+	help
+	  Import the MAC address supplied in HiSTB fastboot's x3 ATAGS list
+	  on Hi3798MV200, and publish it to the Ethernet device tree node.
+	  This supports existing vendor bootloaders without embedding a
+	  device-specific MAC in the kernel image.
+
 endmenu # "Platform selection"
+
+config HISTB_MCOUNT_COMPAT
+	bool "HiSTB legacy algorithm profiling entry compatibility"
+	depends on ARCH_HISI && !FUNCTION_TRACER
+	help
+	  Supply the legacy, untraced ARM64 _mcount entry used by pre-generated
+	  SDK algorithm assembly. This only preserves the old profiling ABI;
+	  it does not implement function tracing of these algorithm functions.
