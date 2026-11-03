@@ -61,6 +61,16 @@ config USB_XHCI_PLATFORM
 
 	  If unsure, say N.
 
+config USB_XHCI_HI3798MV200
+	tristate "Hi3798MV200 xHCI high-speed host support"
+	depends on (ARCH_HISI && ARM64) || COMPILE_TEST
+	depends on OF
+	select USB_XHCI_PLATFORM
+	select MFD_SYSCON
+	help
+	  Initialize the third INNO USB2 PHY and xHCI host on MV200.
+	  SuperSpeed and the shared SATA/COMBPHY mux are left disabled/unchanged.
+
 config USB_XHCI_HISTB
 	tristate "xHCI support for HiSilicon STB SoCs"
 	depends on USB_XHCI_PLATFORM && (ARCH_HISI || COMPILE_TEST)

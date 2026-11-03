@@ -202,6 +202,48 @@
 			status = "disabled";
 		};
 
+		/*
+		 * USB2 host block.  The vendor 4.4 kernel keeps the PHY and the
+		 * PERI CRG gates in its clock driver; here a small platform
+		 * driver (drivers/phy/hisilicon/phy-hi3798mv200-usb2.c) brings
+		 * the PHY up and then the generic EHCI/OHCI controllers probe.
+		 *
+		 * Addresses are soc-relative (soc@f0000000 maps offset 0 to
+		 * 0xf0000000), so 0x9865000 is the PHY at 0xf9865000.
+		 */
+		usb2_phy: usb2-phy@9865000 {
+			compatible = "hisilicon,hi3798mv200-usb2-phy";
+			reg = <0x9865000 0x1000>;
+			hisilicon,crg = <&crg>;
+			hisilicon,perictrl = <&sysctrl>;
+			status = "disabled";
+		};
+
+		ehci: usb@9890000 {
+			compatible = "generic-ehci";
+			reg = <0x9890000 0x10000>;
+			interrupts = <GIC_SPI 66 IRQ_TYPE_LEVEL_HIGH>;
+			status = "disabled";
+		};
+
+		ohci: usb@9880000 {
+			compatible = "generic-ohci";
+			reg = <0x9880000 0x10000>;
+			interrupts = <GIC_SPI 67 IRQ_TYPE_LEVEL_HIGH>;
+			status = "disabled";
+		};
+
+		xhci: usb@98a0000 {
+			compatible = "hisilicon,hi3798mv200-xhci";
+			reg = <0x98a0000 0x10000>, <0x9960000 0x1000>;
+			reg-names = "host", "inno";
+			interrupts = <GIC_SPI 69 IRQ_TYPE_LEVEL_HIGH>;
+			hisilicon,crg = <&crg>;
+			hisilicon,perictrl = <&sysctrl>;
+			maximum-speed = "high-speed";
+			status = "disabled";
+		};
+
 		gmac: ethernet@9840000 {
 			compatible = "hisilicon,hi3798mv200-gmac";
 			reg = <0x9840000 0x1000>, <0x984300c 0x4>;

@@ -79,3 +79,20 @@
 	clk-phase-sd-hs = <0 180>;
 	status = "okay";
 };
+
+/*
+ * USB2 host: EHCI + OHCI behind the MV200 PHY.  The PHY driver programmes
+ * the PERI CRG gates and the INNO analog block; the controllers then use
+ * the generic-platform drivers.  Host mode is the OTG reset default.
+ */
+&usb2_phy {
+	status = "okay";
+};
+
+&ehci {
+	status = "okay";
+};
+
+&ohci {
+	status = "okay";
+};

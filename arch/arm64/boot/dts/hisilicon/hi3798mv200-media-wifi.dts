@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/* Candidate: preserve the verified media/GPU baseline, add xHCI USB2 port. */
+#include "hi3798mv200-media-gpu.dts"
+
+&xhci {
+	status = "okay";
+};

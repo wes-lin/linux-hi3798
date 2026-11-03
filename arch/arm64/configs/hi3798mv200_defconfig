@@ -4,6 +4,14 @@
 # The chip's vendor kernel and userland are 64-bit, so this must be ARM64.
 
 # ---------------------------------------------------------------
+# Version
+# ---------------------------------------------------------------
+# Fixed release string: uname -r reports 6.12.0-histb.
+# Do not derive it from git (no -00002-g<sha>-dirty suffix).
+CONFIG_LOCALVERSION="-histb"
+# CONFIG_LOCALVERSION_AUTO is not set
+
+# ---------------------------------------------------------------
 # Platform
 # ---------------------------------------------------------------
 CONFIG_ARCH_HISI=y
@@ -168,3 +176,37 @@ CONFIG_HISILICON_FEPHY=y
 CONFIG_HISTB_BOOT_MAC=y
 
 CONFIG_SENSORS_HI3798MV200=y
+
+# USB Wi-Fi (RTL8188FU) uses the in-kernel rtl8xxxu driver on mac80211.
+# The 6.12 tree already carries rtl8188fu support (USB ID 0bda:f179),
+# so no out-of-tree vendor driver is needed.
+CONFIG_CFG80211=y
+CONFIG_EXPERT=y
+CONFIG_CFG80211_CERTIFICATION_ONUS=y
+CONFIG_CFG80211_REQUIRE_SIGNED_REGDB=n
+CONFIG_CFG80211_USE_KERNEL_REGDB_KEYS=n
+CONFIG_MAC80211=y
+CONFIG_NEW_LEDS=y
+CONFIG_LEDS_CLASS=y
+CONFIG_RTL8XXXU=y
+
+# USB2 host stack for the RTL8188FTV Wi-Fi dongle and USB storage.
+# The MV200 PHY/CRG bring-up has no mainline driver; see
+# drivers/phy/hisilicon/phy-hi3798mv200-usb2.c.
+CONFIG_USB=y
+CONFIG_USB_EHCI_HCD=y
+CONFIG_USB_EHCI_HCD_PLATFORM=y
+CONFIG_USB_OHCI_HCD=y
+CONFIG_USB_OHCI_HCD_PLATFORM=y
+CONFIG_PHY_HI3798MV200_USB2=y
+CONFIG_SCSI=y
+CONFIG_BLK_DEV_SD=y
+CONFIG_USB_STORAGE=y
+
+# Default media/GPU/Wi-Fi platform; external Mali modules are built by kernel612.
+CONFIG_PM_DEVFREQ=y
+CONFIG_DEVFREQ_GOV_SIMPLE_ONDEMAND=y
+CONFIG_DEVFREQ_GOV_PERFORMANCE=y
+CONFIG_USB_XHCI_HCD=m
+CONFIG_USB_XHCI_PLATFORM=m
+CONFIG_USB_XHCI_HI3798MV200=m

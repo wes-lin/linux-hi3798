@@ -62,6 +62,19 @@ config PHY_HISI_INNO_USB2
 	  USB 1.5Mb/s, USB 12Mb/s, USB 480Mb/s speeds. It supports one
 	  USB host port to accept one USB device.
 
+config PHY_HI3798MV200_USB2
+	tristate "HiSilicon Hi3798MV200 USB2 host PHY bring-up"
+	depends on (ARCH_HISI && ARM64) || COMPILE_TEST
+	depends on HAS_IOMEM
+	select GENERIC_PHY
+	select MFD_SYSCON
+	help
+	  Enable the Hi3798MV200 USB2 host PHY and controller clock/reset
+	  bring-up.  The vendor kernel performs this from its clock driver;
+	  mainline has no equivalent, so a small platform driver programs the
+	  PERI CRG gates and the INNO PHY analog registers before the generic
+	  EHCI/OHCI controllers probe.
+
 config PHY_HIX5HD2_SATA
 	tristate "HIX5HD2 SATA PHY Driver"
 	depends on ARCH_HIX5HD2 && OF && HAS_IOMEM
