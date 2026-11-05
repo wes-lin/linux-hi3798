@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-/* GPU experiment inherits the verified 192 MiB media pool. */
+/* Mali platform with the 256 MiB UHD media pool. */
 #include "hi3798mv200-media-hevc.dts"
 
 &crg {

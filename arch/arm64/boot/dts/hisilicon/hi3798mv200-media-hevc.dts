@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
-/* Isolated HEVC memory-capacity experiment; retain the 128 MiB baseline. */
+/* HEVC/UHD media pool; retain the separate 128 MiB baseline DTS. */
 #include "hi3798mv200-media.dts"
 
 &mmz_pool {
-	size = <0 0x0c000000>;
+	size = <0 0x10000000>;
 };
