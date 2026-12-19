@@ -67,14 +67,19 @@
 	};
 };
 
-/* TF bring-up at 3.3 V; UHS voltage switching needs separate validation. */
+/*
+ * TF bring-up at 3.3 V; UHS voltage switching needs separate validation.
+ * The card reports HS support in CMD6 (status[13] == 0x03), so run the
+ * standard 3.3 V High-Speed mode at 50 MHz instead of 25 MHz default speed.
+ */
 &sd {
 	bus-width = <4>;
 	no-mmc;
 	no-sdio;
 	no-1-8-v;
 	disable-wp;
-	max-frequency = <25000000>;
+	cap-sd-highspeed;
+	max-frequency = <50000000>;
 	clk-phase-legacy = <0 180>;
 	clk-phase-sd-hs = <0 180>;
 	status = "okay";
