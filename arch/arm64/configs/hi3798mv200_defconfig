@@ -46,7 +46,7 @@ CONFIG_HIGH_RES_TIMERS=y
 # ---------------------------------------------------------------
 # Command line
 # ---------------------------------------------------------------
-CONFIG_CMDLINE="console=tty0 console=ttyAMA0,115200 earlycon=pl011,0xf8b00000 mem=1G blkdevparts=mmcblk0:1M(fastboot),1M(bootargs),4M(baseparam),4M(pqparam),4M(logo),32M(kernel),-(rootfs) root=/dev/mmcblk0p7 rootfstype=ext4 rootwait ro systemd.unified_cgroup_hierarchy=0"
+CONFIG_CMDLINE="console=tty0 console=ttyAMA0,115200 earlycon=pl011,0xf8b00000 mem=1G blkdevparts=mmcblk0:1M(fastboot),1M(bootargs),4M(baseparam),4M(pqparam),4M(logo),32M(kernel),4M(deviceinfo),-(rootfs) root=/dev/mmcblk0p8 rootfstype=ext4 rootwait ro systemd.unified_cgroup_hierarchy=0"
 CONFIG_CMDLINE_FROM_BOOTLOADER=y
 
 # ---------------------------------------------------------------
